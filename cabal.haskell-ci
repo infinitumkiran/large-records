@@ -17,3 +17,6 @@ constraint-set rdp
   constraints: large-records +rdp
   tests: True
   run-tests: True
+
+-- until dependencies catch up with GHC-9.14
+head-hackage: False
