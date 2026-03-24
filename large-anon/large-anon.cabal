@@ -76,24 +76,24 @@ library
       Data.Record.Anon.Internal.Plugin.Source.Options
 
   build-depends:
-    , aeson            >= 1.4.4  && < 2.3
-    , base             >= 4.14   && < 4.22
-    , containers       >= 0.6.2  && < 0.9
-    , deepseq          >= 1.4.4  && < 1.6
-    , ghc              >= 8.10   && < 9.13
-    , ghc-tcplugin-api >= 0.17.1.0 && < 0.18
-    , hashable         >= 1.3    && < 1.6
-    , mtl              >= 2.2.1  && < 2.4
-    , optics-core      >= 0.3    && < 0.5
-    , primitive        >= 0.8    && < 0.10
-    , record-hasfield  >= 1.0    && < 1.1
-    , sop-core         >= 0.5    && < 0.6
-    , syb              >= 0.7    && < 0.8
-    , tagged           >= 0.8.6  && < 0.9
-    , typelet          >= 0.1    && < 0.2
+    , aeson
+    , base             
+    , containers
+    , deepseq
+    , ghc              
+    , ghc-tcplugin-api
+    , hashable         
+    , mtl
+    , optics-core      
+    , primitive        
+    , record-hasfield  
+    , sop-core         
+    , syb              
+    , tagged
+    , typelet
 
       -- large-generics 0.2 starts using 'SmallArray' instead of 'Vector'
-    , large-generics   >= 0.2   && < 0.3
+    , large-generics
   hs-source-dirs:
       src
   default-language:
