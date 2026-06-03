@@ -70,7 +70,7 @@ evidenceKnownFieldLabel ::
   -> CKnownHash
   -> TcPluginM 'Solve EvTerm
 evidenceKnownFieldLabel ResolvedNames{..} CKnownHash{..} =
-    return $
+    return $ EvExpr $
       evDataConApp
         (classDataCon clsKnownHash)
         typeArgsEvidence

@@ -18,6 +18,9 @@ import Data.Record.Anon.Internal.Plugin.TC.Row.KnownField (KnownField(..))
 import Data.Record.Anon.Internal.Plugin.TC.Row.KnownRow (KnownRow)
 import Data.Record.Anon.Internal.Plugin.TC.Row.ParsedRow (Fields)
 import Data.Record.Anon.Internal.Plugin.TC.GhcTcPluginAPI
+-- GHC.TcPlugin.API re-exports CtEvidence/EvVarDest/HoleDest but not the field
+-- accessor ctev_dest; import it directly (GHC 9.8).
+import GHC.Tc.Types.Constraint (ctev_dest)
 import Data.Record.Anon.Internal.Plugin.TC.NameResolution
 import Data.Record.Anon.Internal.Plugin.TC.Parsing
 import Data.Record.Anon.Internal.Plugin.TC.TyConSubst
@@ -94,7 +97,7 @@ evidenceAllFields ::
   -> TcPluginM 'Solve EvTerm
 evidenceAllFields ResolvedNames{..} CAllFields{..} fields = do
     fields' <- mapM dictForField (KnownRow.toList fields)
-    return $
+    return $ EvExpr $
       evDataConApp
         (classDataCon clsAllFields)
         typeArgsEvidence

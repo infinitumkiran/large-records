@@ -86,7 +86,7 @@ evidenceKnownFields ::
   -> TcPluginM 'Solve EvTerm
 evidenceKnownFields ResolvedNames{..} CKnownFields{..} r = do
     fields <- mapM KnownField.toExpr (KnownRow.toList r)
-    return $
+    return $ EvExpr $
       evDataConApp
         (classDataCon clsKnownFields)
         typeArgsEvidence

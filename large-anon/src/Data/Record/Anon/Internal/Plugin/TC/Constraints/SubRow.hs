@@ -92,7 +92,7 @@ evidenceSubRow ::
   -> [Int]
   -> TcPluginM 'Solve EvTerm
 evidenceSubRow ResolvedNames{..} CSubRow{..} fields = do
-    return $
+    return $ EvExpr $
       evDataConApp
         (classDataCon clsSubRow)
         typeArgsEvidence
@@ -127,7 +127,7 @@ solveSubRow rn orig (L loc proj@CSubRow{..}) =
         case KnownRow.isSubRow lhs rhs of
           Right inBoth -> do
             eqs <- forM inBoth $ \(_i, (l, r)) ->
-                     newWanted loc $ mkPrimEqPredRole Nominal l r
+                     newWanted loc $ mkEqPredRole Nominal l r
             ev  <- evidenceSubRow rn proj (map fst inBoth)
             return (Just (ev, orig), map mkNonCanonical eqs)
           Left _err ->

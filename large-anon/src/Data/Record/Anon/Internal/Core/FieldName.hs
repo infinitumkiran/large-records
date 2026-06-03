@@ -63,6 +63,7 @@ instance Show FieldName where
     showString "fromString " . showsPrec 11 (fieldNameLabel n)
 
 instance Outputable FieldName where
-  ppr = ppr . fieldNameLabel
+  -- GHC 9.8 dropped the `Outputable String` instance; render the label via `text`.
+  ppr = text . fieldNameLabel
 
 

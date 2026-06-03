@@ -102,7 +102,11 @@ import GHC.Driver.Session (getDynFlags)
 import GHC.Types.Name (mkInternalName)
 import GHC.Types.Name.Occurrence
 import GHC.Types.Name.Reader (RdrName(Exact), rdrNameOcc, mkRdrQual, mkRdrUnqual)
+#if __GLASGOW_HASKELL__ < 906
+-- GHC >= 9.6 no longer exports LayoutInfo from GHC.Types.SrcLoc; it comes from
+-- the broad `import GHC` above instead.
 import GHC.Types.SrcLoc (LayoutInfo(NoLayoutInfo))
+#endif
 import GHC.Types.Unique (Unique)
 import GHC.Types.Unique.Supply (takeUniqFromSupply)
 import GHC.Utils.Monad
@@ -135,6 +139,10 @@ import GHC.Types.Error (MsgEnvelope(..), mkMessages)
 import GHC.Types.Name.Cache (NameCache, takeUniqFromNameCache)
 import GHC.Types.PkgQual (RawPkgQual(NoRawPkgQual))
 import GHC.Utils.Error (mkPlainError)
+#if __GLASGOW_HASKELL__ >= 906
+import qualified GHC.Types.Error as Err
+import GHC.Driver.Config.Diagnostic (initPrintConfig)
+#endif
 #endif
 
 #endif
@@ -206,8 +214,18 @@ hscNameCacheIO = hsc_NC
 -- | Optionally @qualified@ import declaration
 importDecl :: Bool -> ModuleName -> LImportDecl GhcPs
 importDecl qualified name = reLocA $ noLoc $ ImportDecl {
+#if __GLASGOW_HASKELL__ < 906
       ideclExt       = defExt
+#else
+      ideclExt       = XImportDeclPass {
+                           ideclAnn        = defExt
+                         , ideclSourceText = NoSourceText
+                         , ideclImplicit   = False
+                         }
+#endif
+#if __GLASGOW_HASKELL__ < 906
     , ideclSourceSrc = NoSourceText
+#endif
     , ideclName      = reLocA $ noLoc name
 #if __GLASGOW_HASKELL__ >= 904
     , ideclPkgQual   = NoRawPkgQual
@@ -215,9 +233,13 @@ importDecl qualified name = reLocA $ noLoc $ ImportDecl {
     , ideclPkgQual   = Nothing
 #endif
     , ideclSafe      = False
+#if __GLASGOW_HASKELL__ < 906
     , ideclImplicit  = False
+#endif
     , ideclAs        = Nothing
+#if __GLASGOW_HASKELL__ < 906
     , ideclHiding    = Nothing
+#endif
 #if __GLASGOW_HASKELL__ < 810
     , ideclQualified = qualified
 #else
@@ -227,6 +249,9 @@ importDecl qualified name = reLocA $ noLoc $ ImportDecl {
     , ideclSource    = False
 #else
     , ideclSource    = NotBoot
+#endif
+#if __GLASGOW_HASKELL__ >= 906
+    , ideclImportList = Nothing
 #endif
     }
 
@@ -239,12 +264,45 @@ issueWarning l errMsg = do
       mkWarnMsg l neverQualify errMsg
 #elif __GLASGOW_HASKELL__ >= 904
     logger <- getLogger
-    liftIO $ printOrThrowDiagnostics logger (initDiagOpts dynFlags) . mkMessages . bag $
-      MsgEnvelope {
+
+#if __GLASGOW_HASKELL__ < 906
+    let printOrThrow :: Err.Messages GhcMessage -> IO ()
+        printOrThrow = printOrThrowDiagnostics
+                         logger
+                         (initDiagOpts dynFlags)
+
+    let msg :: Err.DiagnosticMessage
+        msg = mkPlainError [] errMsg
+#elif __GLASGOW_HASKELL__ < 908
+    let printOrThrow :: Err.Messages GhcMessage -> IO ()
+        printOrThrow = printOrThrowDiagnostics
+                         logger
+                         (initPrintConfig dynFlags)
+                         (initDiagOpts dynFlags)
+
+    let msg :: Err.UnknownDiagnostic
+        msg = Err.UnknownDiagnostic $
+                mkPlainError [] errMsg
+#else
+    let printOrThrow :: Err.Messages GhcMessage -> IO ()
+        printOrThrow = printOrThrowDiagnostics
+                         logger
+                         (initPrintConfig dynFlags)
+                         (initDiagOpts dynFlags)
+
+    let msg :: Err.UnknownDiagnostic opts
+        msg = Err.mkSimpleUnknownDiagnostic $
+                mkPlainError [] errMsg
+#endif
+    liftIO $ printOrThrow . Err.mkMessages . bag $
+      Err.MsgEnvelope {
           errMsgSpan       = l
         , errMsgContext    = neverQualify
-        , errMsgDiagnostic = GhcUnknownMessage $ mkPlainError [] errMsg
+        , errMsgDiagnostic = GhcUnknownMessage msg
         , errMsgSeverity   = SevWarning
+#if __GLASGOW_HASKELL__ >= 908
+        , errMsgReason     = Err.ResolvedDiagnosticReason Err.WarningWithoutFlag
+#endif
         }
 #else
     liftIO $ printOrThrowWarnings dynFlags . bag $
@@ -277,7 +335,9 @@ instance HasDefaultExt NoExtField where
   defExt = noExtField
 #endif
 
-#if __GLASGOW_HASKELL__ >= 900
+#if __GLASGOW_HASKELL__ >= 900 && __GLASGOW_HASKELL__ < 906
+-- GHC >= 9.6 parameterises LayoutInfo (kind * -> *) and ideclExt uses
+-- XImportDeclPass instead, so this instance is neither valid nor needed.
 instance HasDefaultExt LayoutInfo where
   defExt = NoLayoutInfo
 #endif
@@ -308,5 +368,7 @@ mkLabel l n = reLocA $ L l
             $ HsOverLabel defExt
 #if __GLASGOW_HASKELL__ < 902
                  Nothing
+#elif __GLASGOW_HASKELL__ >= 906
+                 NoSourceText
 #endif
                  n

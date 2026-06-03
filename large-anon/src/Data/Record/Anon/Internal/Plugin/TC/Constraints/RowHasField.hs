@@ -102,7 +102,7 @@ evidenceHasField ::
   -> Int        -- ^ Field index
   -> TcPluginM 'Solve EvTerm
 evidenceHasField ResolvedNames{..} CRowHasField{..} i = do
-    return $
+    return $ EvExpr $
       evDataConApp
         (classDataCon clsRowHasField)
         typeArgsEvidence
@@ -139,7 +139,7 @@ solveRowHasField rn orig (L loc hf@CRowHasField{hasFieldLabel = FieldKnown name,
         return (Nothing, [])
       Just (i, typ) -> do
         eq <- newWanted loc $
-                mkPrimEqPredRole Nominal
+                mkEqPredRole Nominal
                   hasFieldTypeField
                   typ
         ev <- evidenceHasField rn hf i
